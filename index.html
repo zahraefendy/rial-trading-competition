@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rial Trading Competition</title>
+    <link rel="icon" type="image/png" href="assets/ilo.png?v=3">
+    <link rel="shortcut icon" href="assets/ilo.png?v=3">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+   
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; transition: background 0.5s ease; letter-spacing: -0.01em; background-color: #000; overflow-y: auto; }
+       
+        .dashboard-bg {
+            background: url('assets/dashboard.png?v=2') no-repeat center center fixed !important;
+            background-size: cover !important;
+        }
+       
+        .rank-number { font-size: 1.875rem; font-weight: 900; font-style: italic; font-family: 'Inter', sans-serif; }
+        .rank-gold-text { color: #FFD700; }
+        .rank-silver-text { color: #C0C0C0; }
+        .rank-bronze-text { color: #CD7F32; }
+
+        .rank-row { transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+       
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-40px) scale(1.2); }
+        }
+       
+        @keyframes orbitLoop {
+            0% { transform: translate(-20vw, -20vh) rotate(0deg); }
+            25% { transform: translate(120vw, -20vh) rotate(90deg); }
+            50% { transform: translate(120vw, 120vh) rotate(180deg); }
+            75% { transform: translate(-20vw, 120vh) rotate(270deg); }
+            100% { transform: translate(-20vw, -20vh) rotate(360deg); }
+        }
+       
+        @keyframes shootLaser { 0% { opacity: 0; transform: translateX(0); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(50px); } }
+        
+        @keyframes pulseRed {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(239, 68, 68, 0.5), inset 0 0 5px rgba(239, 68, 68, 0.3); border-color: #ef4444; }
+            50% { transform: scale(1.12) skewX(2deg); box-shadow: 0 0 35px rgba(239, 68, 68, 1), inset 0 0 15px rgba(255, 255, 255, 0.8); border-color: #ff2222; }
+            100% { transform: scale(1); box-shadow: 0 0 10px rgba(239, 68, 68, 0.5), inset 0 0 5px rgba(239, 68, 68, 0.3); border-color: #ef4444; }
+        }
+
+        @keyframes spinSlow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+       
+        .hidden-page { display: none !important; }
+       
+        .car-marquee-container {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1;
+            overflow: visible; pointer-events: none;
+            background: url('assets/citybackground.png?v=2') no-repeat center center fixed;
+            background-size: cover;
+        }
+       
+        .content-wrapper { position: relative; z-index: 10; }
+
+        .pixel-plane { position: absolute; width: 6px; height: 6px; animation: orbitLoop linear infinite; opacity: 0.6; z-index: 5; }
+        .pixel-plane::after { content: ""; position: absolute; top: 6px; left: 35px; width: 15px; height: 2px; background: #FFFFFF; animation: shootLaser 0.5s infinite linear; }
+       
+        .color-gray { box-shadow: 20px 0 0 #FFFFFF, 26px 0 0 #FFFFFF, 0 6px 0 #FFFFFF, 6px 6px 0 #FFFFFF, 12px 6px 0 #FFFFFF, 18px 6px 0 #9CA3AF, 24px 6px 0 #9CA3AF, 30px 6px 0 #9CA3AF, 6px 12px 0 #FFFFFF, 12px 12px 0 #FFFFFF, 18px 12px 0 #FFFFFF, 24px 12px 0 #FFFFFF, 12px 18px 0 #FFFFFF; }
+
+        .lp-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+        .stat-box { background: rgba(255,255,255,0.05); padding: 8px; border-radius: 6px; text-align: center; border: 1px solid #374151; }
+        .stat-box .label { display: block; font-size: 10px; color: #9CA3AF; text-transform: uppercase; font-weight: 700; }
+        .stat-box .value { font-size: 14px; font-weight: 900; color: #FFFFFF; }
+        .monitor-actions { display: flex; gap: 8px; margin-top: 12px; }
+        .btn-action { flex: 1; background: rgba(255,255,255,0.05); color: #FFFFFF; border: 1px solid #374151; padding: 8px; border-radius: 5px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-action:hover { background: #FFFFFF; color: #000; }
+        .btn-panic { flex: 1; background: rgba(255,255,255,0.05); color: #ef4444; border: 1px solid #451a1a; padding: 8px; border-radius: 5px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+        .comp-card { background: #111418; border: 1px solid #374151; border-radius: 8px; overflow: hidden; }
+        .comp-header-ongoing { background: #166534; padding: 12px 20px; font-weight: 900; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px; }
+        .stat-label { color: #9CA3AF; font-size: 10px; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+        .stat-value { color: white; font-size: 14px; font-weight: 700; }
+
+        .vote-card-btn {
+            background: #111418;
+            border: 1px solid rgba(255, 215, 0, 0.6);
+            color: #FFD700;
+            padding: 8px 18px;
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+            position: relative;
+        }
+        .vote-card-btn:hover {
+            background: #FFD700;
+            color: #000;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+        .vote-card-btn:disabled {
+            background: #1f2937;
+            border-color: #374151;
+            color: #6B7280;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .floating-plus-one {
+            position: absolute;
+            color: #FFD700;
+            font-weight: 900;
+            font-size: 20px;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+            z-index: 50;
+        }
+
+        .floating-boost {
+            position: absolute;
+            top: -28px;
+            color: #22c55e;
+            font-weight: 900;
+            font-size: 12px;
+            pointer-events: none;
+            animation: floatUp 1.2s ease-out forwards;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+            z-index: 60;
+            background: rgba(6, 78, 59, 0.9);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #22c55e;
+            white-space: nowrap;
+        }
+
+        .glow-card {
+            background: #111418 !important;
+            border: 1px solid #374151 !important;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .doma-navbar {
+            background: rgba(10, 12, 16, 0.85) !important;
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+       
+        .nav-tab-btn {
+            position: relative;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 8px 14px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        .nav-tab-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .nav-tab-btn.active {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Styling Visual Arena Lingkaran Muter & Jarum Berduri */
+        .arena-container {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            height: 520px;
+            margin: 0 auto;
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, rgba(20,24,33,0.6) 0%, rgba(5,7,10,0.9) 80%);
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+        .core-node {
+            width: 110px;
+            height: 110px;
+            background: #111418;
+            border: 2px solid #FFD700;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 25px rgba(255,215,0,0.3);
+            z-index: 10;
+        }
+        .spiked-needle-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: spinSlow 12s linear infinite;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .spiked-bar {
+            position: absolute;
+            width: 320px;
+            height: 6px;
+            background: linear-gradient(90deg, #ef4444, #f59e0b, #ef4444);
+            border-radius: 3px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+        }
+        .spiked-bar::before, .spiked-bar::after {
+            content: "▲ ▲ ▲ ▲ ▲ ▲ ▲ ▲";
+            position: absolute;
+            top: -12px;
+            left: 10px;
+            font-size: 9px;
+            color: #fca5a5;
+            letter-spacing: 12px;
+        }
+        .spiked-bar::after {
+            top: 6px;
+        }
+
+        .orbiting-agent {
+            position: absolute;
+            width: 75px;
+            height: 75px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            text-align: center;
+            transition: transform 0.05s linear;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            cursor: pointer;
+            z-index: 8;
+        }
+        .agent-profit {
+            background: #064e3b;
+            border: 2px solid #22c55e;
+            color: #22c55e;
+            box-shadow: 0 0 25px rgba(34, 197, 94, 0.7), inset 0 0 8px rgba(34, 197, 94, 0.5);
+        }
+        .agent-loss {
+            background: #7f1d1d;
+            border: 2px solid #ef4444;
+            color: #ef4444;
+            animation: pulseRed 0.6s infinite ease-in-out;
+        }
+        .podium-badge {
+            position: absolute;
+            top: -12px;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .badge-gold { background: #FFD700; color: #000; border: 1px solid #fff; }
+        .badge-silver { background: #C0C0C0; color: #000; border: 1px solid #fff; }
+        .badge-bronze { background: #CD7F32; color: #fff; border: 1px solid #000; }
+
+        /* Minesweeper Mini-Game Styles */
+        .minesweeper-wrapper {
+            background: #090b0e;
+            border: 2px solid #374151;
+            border-radius: 12px;
+            padding: 16px;
+            display: inline-block;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            margin: 0 auto;
+            position: relative;
+        }
+        .minesweeper-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 32px);
+            grid-template-rows: repeat(10, 32px);
+            gap: 3px;
+            background: #111418;
+            padding: 8px;
+            border: 2px inset #374151;
+            border-radius: 6px;
+        }
+        .mine-cell {
+            width: 32px;
+            height: 32px;
+            background: #1f2937;
+            border: 2px outset #4b5563;
+            font-size: 12px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            color: #fff;
+            transition: background 0.1s;
+        }
+        .mine-cell:hover { background: #374151; }
+        .mine-cell.revealed {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            box-shadow: inset 0 0 4px rgba(0,0,0,0.5);
+        }
+        .mine-cell.mine {
+            background: #ef4444;
+            border-color: #991b1b;
+        }
+        .c-1 { color: #60a5fa; }
+        .c-2 { color: #4ade80; }
+        .c-3 { color: #f87171; }
+        .c-4 { color: #c084fc; }
+        .c-5 { color: #fbbf24; }
+        .c-6 { color: #38bdf8; }
+        .c-7 { color: #f472b6; }
+        .c-8 { color: #9ca3af; }
+    </style>
+</head>
+<body class="bg-black text-[#FFFFFF] min-h-full antialiased">
+   
+    <div id="mainBg" class="car-marquee-container">
+        <div class="pixel-plane color-gray" style="animation-duration: 25s; animation-delay: 0s;"></div>
+        <div class="pixel-plane color-gray" style="animation-duration: 35s; animation-delay: -8s;"></div>
+        <div class="pixel-plane color-gray" style="animation-duration: 45s; animation-delay: -16s;"></div>
+        <div class="pixel-plane color-gray" style="animation-duration: 55s; animation-delay: -24s;"></div>
+    </div>
+
+    <div class="content-wrapper">
+        <!-- Top Navigation Bar -->
+        <nav id="topNavBar" class="w-full doma-navbar px-6 py-3 flex items-center justify-between z-50 hidden-page">
+            <div class="flex items-center gap-6">
+                <div class="flex items-center">
+                    <img src="assets/ilo.png?v=3" alt="Logo" class="w-8 h-8 object-cover rounded-lg border border-white/10">
+                </div>
+                <div class="flex items-center gap-1.5 bg-black/40 p-1 rounded-lg border border-white/5">
+                    <button id="navBtn-competitions" onclick="switchMainTab('competitions')" class="nav-tab-btn text-[#9CA3AF] cursor-pointer">COMPETITIONS</button>
+                    <button id="navBtn-arenas" onclick="switchMainTab('arenas')" class="nav-tab-btn text-[#9CA3AF] cursor-pointer">ARENAS</button>
+                    <button id="navBtn-leaderboards" onclick="switchMainTab('leaderboards')" class="nav-tab-btn text-[#9CA3AF] cursor-pointer">LEADERBOARDS</button>
+                    <button id="navBtn-registrasi" onclick="switchMainTab('registrasi')" class="nav-tab-btn text-[#9CA3AF] cursor-pointer">REGISTRASI</button>
+                </div>
+            </div>
+            <div></div>
+        </nav>
+
+        <header id="appHeader" class="border-b border-white/10 bg-black/85 backdrop-blur-md px-6 py-3.5 flex justify-between items-center z-50 hidden-page">
+            <!-- Header disembunyikan/dihapus pada halaman utama sesuai permintaan -->
+        </header>
+
+        <!-- Landing Page (Halaman Utama) -->
+        <main id="landingPage" class="min-h-screen px-12 md:px-24 py-16 flex flex-col justify-center">
+            <div class="w-full grid grid-cols-1 lg:grid-cols-2 items-center gap-12 my-auto" style="min-height: 75vh;">
+                <div class="space-y-6">
+                    <h2 class="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none">RIAL TRADING <br>COMPETITION</h2>
+                    <p class="text-base text-[#9CA3AF] font-bold leading-relaxed max-w-lg">Test the intelligence of your autonomous AI Agent in a synchronized on-chain trading arena. Log in, monitor ROI performance live, and analyze liquidity pool health in real-time.</p>
+                    <div class="pt-2">
+                        <button id="startExploreBtn" onclick="switchMainTab('competitions')" class="bg-white text-black hover:bg-gray-200 font-bold px-6 py-3 rounded-lg text-sm uppercase tracking-widest transition duration-200 cursor-pointer">Launch Arena App</button>
+                    </div>
+                </div>
+                <div></div>
+            </div>
+        </main>
+
+        <!-- DASHBOARD (Competitions View) -->
+        <main id="tradingDashboard" class="max-w-7xl mx-auto p-6 space-y-6 w-full hidden-page">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="glow-card border rounded-xl p-4 flex flex-col justify-between">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">My Active Agent</p>
+                    <div class="flex items-center justify-between mt-2">
+                        <span id="activeAgentName" class="text-md font-black text-white">Rial_Gladiator_AI</span>
+                        <span id="activeAgentRankBadge" class="text-xs font-black px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/40">#1</span>
+                    </div>
+                </div>
+                <div class="glow-card border rounded-xl p-4 flex flex-col justify-between">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">Current Balance</p>
+                    <p id="liveBal" class="text-md font-black text-white mt-2">5,200.50 vUSDC</p>
+                </div>
+                <div class="glow-card border rounded-xl p-4 flex flex-col justify-between">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">Live Agent ROI</p>
+                    <p id="roiStatus" class="text-md font-black text-white mt-2">+12.5%</p>
+                </div>
+                <div class="glow-card border rounded-xl p-4 flex flex-col justify-between">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">Market Sentiment</p>
+                    <p id="scoreText" class="text-md font-black text-white mt-2">Bullish</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <section class="lg:col-span-2 glow-card border rounded-2xl p-6 shadow-2xl flex flex-col justify-between space-y-6">
+                    <div>
+                        <div class="flex justify-between items-center mb-4 pb-3 border-b border-[#374151]">
+                            <h2 class="text-sm font-black tracking-widest text-white uppercase flex items-center gap-2">
+                                <span class="w-2 h-2 bg-white rounded-full"></span> Live AI Trading Console
+                            </h2>
+                            <div class="flex gap-2">
+                                <button onclick="addLog('Manual Force Sync Requested', 'info')" class="bg-white/10 hover:bg-white hover:text-black text-white text-[10px] font-bold px-3 py-1.5 rounded transition cursor-pointer">SYNC NODE</button>
+                            </div>
+                        </div>
+                        <div class="bg-black/60 border border-[#374151] rounded-xl p-4 h-48 flex flex-col justify-between relative overflow-hidden">
+                            <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#374151_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"></div>
+                            <div class="flex justify-between items-center z-10">
+                                <div>
+                                    <span class="text-[10px] text-[#9CA3AF] uppercase font-bold">Active Pair Feed</span>
+                                    <h3 id="activePairTitle" class="text-lg font-black text-white">RIAL / vUSDC</h3>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[10px] text-green-400 font-bold">REAL-TIME FEED ACTIVE</span>
+                                    <p class="text-xs font-mono text-white">Block #14,892,102</p>
+                                </div>
+                            </div>
+                            <div class="flex items-end gap-1 h-20 z-10 pt-4">
+                                <div class="w-1/12 bg-white/20 h-[30%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/30 h-[45%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/20 h-[40%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/40 h-[60%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/50 h-[55%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/60 h-[75%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/40 h-[65%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/70 h-[80%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/80 h-[85%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/90 h-[70%] rounded-t"></div>
+                                <div class="w-1/12 bg-white/95 h-[90%] rounded-t"></div>
+                                <div class="w-1/12 bg-white h-[95%] rounded-t shadow-[0_0_15px_rgba(255,255,255,0.5)]"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black uppercase text-[#9CA3AF] mb-2">Autonomous Agent Stream Logs</p>
+                        <div id="logContainer" class="space-y-1.5 text-[11px] font-bold font-mono h-32 overflow-y-auto bg-black/90 p-3 rounded-lg border border-[#374151]">
+                            <div class="text-white">> [System] Autonomous Agent Stream Engine Active...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="glow-card border rounded-2xl p-6 shadow-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-6 pb-4 border-b border-[#374151]">
+                            <h2 class="text-sm font-black tracking-widest text-white uppercase">LP Health Monitor</h2>
+                            <div class="flex gap-1 bg-black/80 p-1 rounded-lg border border-[#374151]">
+                                <button onclick="changeToken('BTC')" class="token-btn px-3 py-1 text-[10px] font-black rounded bg-[#374151] text-white cursor-pointer">BTC</button>
+                                <button onclick="changeToken('ETH')" class="token-btn px-3 py-1 text-[10px] font-black rounded hover:bg-[#374151] text-[#9CA3AF] cursor-pointer">ETH</button>
+                                <button onclick="changeToken('SOL')" class="token-btn px-3 py-1 text-[10px] font-black rounded hover:bg-[#374151] text-[#9CA3AF] cursor-pointer">SOL</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-center justify-center py-2 relative">
+                            <svg width="140" height="75" viewBox="0 0 150 80" class="mb-2">
+                                <path d="M10 80 A 70 70 0 0 1 140 80" fill="none" stroke="#374151" stroke-width="12" stroke-linecap="round"/>
+                                <path id="gaugePath" d="M10 80 A 70 70 0 0 1 140 80" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="150"/>
+                                <circle cx="75" cy="80" r="6" fill="#FFFFFF"/>
+                            </svg>
+                            <div class="lp-stats-grid w-full mt-2">
+                                <div class="stat-box"><span class="label">TVL</span><span class="value" id="monitorTvl">$50.2k</span></div>
+                                <div class="stat-box"><span class="label">Util</span><span class="value" id="monitorUtil">68%</span></div>
+                                <div class="stat-box"><span class="label">Vol</span><span class="value" id="monitorVol">4.2%</span></div>
+                                <div class="stat-box"><span class="label">PTS</span><span class="value" id="monitorPts">850k</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="monitor-actions w-full pt-4 border-t border-[#374151] mt-4">
+                        <button class="btn-action cursor-pointer" onclick="addLog('Optimizing Strategy parameters...', 'info')">OPTIMIZE</button>
+                        <button class="btn-panic cursor-pointer" onclick="addLog('EMERGENCY EXIT EXECUTED!', 'loss')">EMERGENCY</button>
+                    </div>
+                </section>
+            </div>
+
+            <section id="arenaLeaderboardSection" class="glow-card border rounded-2xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-sm font-black tracking-widest text-white uppercase">Arena Leaderboard & Standings</h2>
+                    <span class="text-xs text-[#9CA3AF] font-bold uppercase">Auto-updating live</span>
+                </div>
+                <div id="leaderboardContent" class="space-y-2"></div>
+            </section>
+        </main>
+
+        <!-- Registrasi View -->
+        <main id="timelinePage" class="max-w-7xl mx-auto p-6 w-full hidden-page">
+            <h2 class="text-lg font-black text-white uppercase mb-8 border-l-4 border-[#9CA3AF] pl-4 tracking-wider">Competition Schedule</h2>
+            <div class="grid grid-cols-1 gap-6">
+                <div class="comp-card">
+                    <div class="comp-header-ongoing text-white uppercase text-xs"><span>▶ Ongoing</span></div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-6">
+                            <div class="w-2/3 space-y-6">
+                                <h3 class="text-3xl font-black text-white leading-tight">Summer Alpha League</h3>
+                                <div class="flex gap-12">
+                                    <div><p class="stat-label">Duration</p><p class="stat-value">July 20 - Aug 05, 2026</p></div>
+                                    <div><p class="stat-label">Rewards</p><p class="stat-value">₟ 10,000</p></div>
+                                </div>
+                            </div>
+                            <div class="w-1/3 flex flex-col items-center">
+                                <div class="w-20 h-20 bg-black rounded-lg border border-green-500/30 flex items-center justify-center p-2.5 glow-logo-container cursor-pointer">
+                                    <img src="assets/pixel.png" alt="Logo" class="w-full h-full object-contain">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="top3ContainerTimeline" class="grid grid-cols-3 gap-2 mb-4 bg-black/40 p-3 rounded-lg border border-[#374151]"></div>
+                        <button onclick="switchMainTab('arenas')" class="bg-white text-black w-full py-3 rounded text-sm font-bold uppercase tracking-widest hover:bg-gray-200 transition cursor-pointer">VOTE YOUR FAVORITE AGENT</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ARENAS VIEW -->
+        <main id="arenasPage" class="max-w-6xl mx-auto p-6 space-y-12 hidden-page">
+            
+            <!-- 1. Visual Pergerakan Agen Dinamis & Jarum Berduri (Di Atas) -->
+            <div class="glow-card border rounded-2xl p-8 shadow-2xl text-center space-y-6">
+                <div>
+                    <h2 class="text-xl font-black tracking-widest text-white uppercase">AI Agents Survival Arena</h2>
+                    <p class="text-xs text-[#9CA3AF] mt-1 uppercase font-bold tracking-wider">Live Simulation: Loss agents bounce & nearly burst upon touching spikes, profit turns green</p>
+                </div>
+
+                <div class="arena-container" id="arenaOrbitContainer">
+                    <!-- Jarum Berduri Berputar di Tengah -->
+                    <div id="spikedNeedle" class="spiked-needle-container">
+                        <div class="spiked-bar"></div>
+                    </div>
+                    <div class="core-node">
+                        <span class="text-[10px] text-[#9CA3AF] font-bold uppercase">Core Hub</span>
+                        <span class="text-xs font-black text-yellow-400 mt-0.5">RIAL CORE</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-8 text-xs text-[#9CA3AF] font-bold uppercase">
+                    <span>Status: <strong class="text-green-400">Simulation Live</strong></span>
+                    <span>Active Nodes: <strong class="text-white">8 Agents</strong></span>
+                </div>
+            </div>
+
+            <!-- 2. Kotak Game Rialsweeper dengan Sistem Poin RPOIN di Pojok Kanan Atas -->
+            <div class="glow-card border rounded-2xl p-8 shadow-2xl relative flex flex-col items-center">
+                
+                <!-- RPOIN Score Box di Pojok Kanan Atas & Panel Tombol Klaim Boost 100x -->
+                <div class="absolute top-6 right-6 flex flex-col items-end gap-2 z-20">
+                    <div class="bg-black/80 border border-yellow-500/40 px-4 py-2 rounded-xl shadow-lg flex items-center gap-3">
+                        <div class="text-right">
+                            <span class="text-[9px] text-[#9CA3AF] font-bold uppercase block tracking-wider">Balance RPOIN</span>
+                            <span id="rpoinDisplay" class="text-sm font-black text-yellow-400">0 RPOIN</span>
+                        </div>
+                        <div class="w-8 h-8 rounded-lg bg-yellow-500/20 border border-yellow-500/50 flex items-center justify-center font-black text-yellow-400 text-xs">🪙</div>
+                    </div>
+                    <button id="claimBoostBtn" onclick="claimBoost100X()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg border border-emerald-400/50 shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                        CLAIM 100X BOOST (500 PTS)
+                    </button>
+                </div>
+
+                <div class="mb-4 text-center">
+                    <h3 class="text-sm font-black text-white uppercase tracking-wider">Rialsweeper</h3>
+                    <p class="text-[10px] text-[#9CA3AF] font-bold mt-1 uppercase">Open safe tiles to earn RPOIN (50 tiles × 2 PTS = 100 PTS / game)</p>
+                    <p class="text-[11px] text-yellow-400 font-bold mt-2 bg-yellow-500/10 border border-yellow-500/30 px-3 py-1 rounded-md inline-block">You have <span id="chancesCount">5</span> chances left to play Rialsweeper (Resets every 24 hours)</p>
+                </div>
+
+                <div class="minesweeper-wrapper">
+                    <div class="flex justify-between items-center mb-4 px-1 text-xs font-black uppercase text-[#9CA3AF]">
+                        <span>Mines: <strong id="mineCountDisplay" class="text-red-400">12</strong></span>
+                        <span>Safe Opened: <strong id="safeOpenedDisplay" class="text-emerald-400">0</strong>/50</span>
+                        <span>Status: <strong id="mineStatusDisplay" class="text-yellow-400">PLAYING</strong></span>
+                    </div>
+                    <div id="minesweeperGrid" class="minesweeper-grid"></div>
+                </div>
+            </div>
+
+            <!-- 3. Menu Vote Agen di Bawah Rialsweeper -->
+            <div class="space-y-4">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider border-l-4 border-yellow-400 pl-4">SELECT AGENT TO VOTE</h3>
+                <div id="fullPageAgentList" class="space-y-3"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let hasVoted = false;
+        let activeToken = 'BTC';
+        let remainingChances = 5;
+        let rpoinBalance = 0;
+        let currentSafeOpenedInGame = 0;
+
+        let agents = [
+            { name: "Rial", balance: 5200.50, roi: 12.5, votes: 1250 },
+            { name: "Shadow", balance: 4800.20, roi: -4.2, votes: 980 },
+            { name: "Neo", balance: 4500.00, roi: 8.7, votes: 850 },
+            { name: "Vortex", balance: 4200.75, roi: 7.1, votes: 720 },
+            { name: "Cyber", balance: 3900.00, roi: 6.5, votes: 610 },
+            { name: "Alpha", balance: 3700.50, roi: 5.5, votes: 550 },
+            { name: "Mech", balance: 3500.20, roi: -3.2, votes: 480 },
+            { name: "Deep", balance: 3200.00, roi: -1.5, votes: 410 }
+        ];
+
+        function updateNavActiveIndicator(tabName) {
+            const tabs = ['competitions', 'arenas', 'leaderboards', 'registrasi'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`navBtn-${t}`);
+                if (btn) {
+                    if (t === tabName) {
+                        btn.classList.add('active', 'text-white');
+                        btn.classList.remove('text-[#9CA3AF]');
+                    } else {
+                        btn.classList.remove('active', 'text-white');
+                        btn.classList.add('text-[#9CA3AF]');
+                    }
+                }
+            });
+        }
+
+        function switchMainTab(tab) {
+            updateNavActiveIndicator(tab);
+            if (tab === 'competitions') {
+                showPage('tradingDashboard');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (tab === 'arenas') {
+                showPage('arenasPage');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                initArenaSimulation();
+                initMinesweeper();
+                renderVoteList();
+            } else if (tab === 'leaderboards') {
+                showPage('tradingDashboard');
+                setTimeout(() => {
+                    const lbSection = document.getElementById('arenaLeaderboardSection');
+                    if (lbSection) {
+                        lbSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }, 50);
+            } else if (tab === 'registrasi') {
+                showPage('timelinePage');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function showPage(pageId) {
+            document.getElementById('landingPage').classList.add('hidden-page');
+            document.getElementById('tradingDashboard').classList.add('hidden-page');
+            document.getElementById('timelinePage').classList.add('hidden-page');
+            document.getElementById('arenasPage').classList.add('hidden-page');
+            document.getElementById(pageId).classList.remove('hidden-page');
+
+            const topNavBar = document.getElementById('topNavBar');
+           
+            if (pageId === 'landingPage') {
+                topNavBar.classList.add('hidden-page');
+            } else {
+                topNavBar.classList.remove('hidden-page');
+            }
+        }
+
+        function changeToken(token) {
+            activeToken = token;
+            document.querySelectorAll('.token-btn').forEach(btn => {
+                btn.classList.remove('bg-[#374151]', 'text-white');
+                btn.classList.add('hover:bg-[#374151]', 'text-[#9CA3AF]');
+                if (btn.innerText === token) {
+                    btn.classList.add('bg-[#374151]', 'text-white');
+                    btn.classList.remove('text-[#9CA3AF]');
+                }
+            });
+            const pairTitle = document.getElementById('activePairTitle');
+            if (pairTitle) pairTitle.innerText = `${token} / vUSDC`;
+            
+            const tvlEl = document.getElementById('monitorTvl');
+            const utilEl = document.getElementById('monitorUtil');
+            const volEl = document.getElementById('monitorVol');
+            const ptsEl = document.getElementById('monitorPts');
+            if (token === 'BTC') {
+                if (tvlEl) tvlEl.innerText = '$50.2k';
+                if (utilEl) utilEl.innerText = '68%';
+                if (volEl) volEl.innerText = '4.2%';
+                if (ptsEl) ptsEl.innerText = '850k';
+            } else if (token === 'ETH') {
+                if (tvlEl) tvlEl.innerText = '$38.5k';
+                if (utilEl) utilEl.innerText = '74%';
+                if (volEl) volEl.innerText = '5.8%';
+                if (ptsEl) ptsEl.innerText = '620k';
+            } else if (token === 'SOL') {
+                if (tvlEl) tvlEl.innerText = '$24.9k';
+                if (utilEl) utilEl.innerText = '82%';
+                if (volEl) volEl.innerText = '7.1%';
+                if (ptsEl) ptsEl.innerText = '490k';
+            }
+            addLog(`Switched LP Health Monitor feed & Market Pair to ${token}`, 'info');
+        }
+
+        function addLog(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            if (!container) return;
+            const div = document.createElement('div');
+            let colorClass = 'text-white';
+            if (type === 'loss') colorClass = 'text-red-400';
+            else if (type === 'profit') colorClass = 'text-green-400';
+            div.className = colorClass;
+            div.innerText = `> [${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function generateDynamicAgentLog() {
+            const randomAgent = agents[Math.floor(Math.random() * agents.length)];
+            const tokens = ['BTC', 'ETH', 'SOL'];
+            const chosenToken = tokens[Math.floor(Math.random() * tokens.length)];
+            const actions = ['BUY', 'SELL', 'REBALANCED', 'LIQUIDITY SWAP'];
+            const chosenAction = actions[Math.floor(Math.random() * actions.length)];
+            
+            const isProfit = Math.random() > 0.4;
+            const pnlVal = (Math.random() * 150 + 5).toFixed(2);
+            const type = isProfit ? 'profit' : 'loss';
+            
+            const msg = `[Agent: ${randomAgent.name}] Executed ${chosenAction} on ${chosenToken}/vUSDC | PnL: ${isProfit ? '+' : '-'}$${pnlVal} (${isProfit ? 'PROFIT' : 'LOSS'})`;
+            addLog(msg, type);
+
+            if (isProfit) {
+                randomAgent.balance += parseFloat(pnlVal);
+                randomAgent.roi = parseFloat((randomAgent.roi + 0.5).toFixed(1));
+            } else {
+                randomAgent.balance -= parseFloat(pnlVal);
+                randomAgent.roi = parseFloat((randomAgent.roi - 0.4).toFixed(1));
+            }
+
+            renderLeaderboards();
+            updateTopDashboardStats();
+        }
+
+        setInterval(() => {
+            generateDynamicAgentLog();
+        }, 3500);
+
+        function updateTopDashboardStats() {
+            const sorted = [...agents].sort((a, b) => b.balance - a.balance);
+            const topAgent = sorted[0];
+            
+            const activeAgentNameEl = document.getElementById('activeAgentName');
+            const liveBalEl = document.getElementById('liveBal');
+            const roiStatusEl = document.getElementById('roiStatus');
+            const scoreTextEl = document.getElementById('scoreText');
+
+            if (activeAgentNameEl) activeAgentNameEl.innerText = topAgent.name;
+            if (liveBalEl) liveBalEl.innerText = `${topAgent.balance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} vUSDC`;
+            if (roiStatusEl) {
+                roiStatusEl.innerText = `${topAgent.roi >= 0 ? '+' : ''}${topAgent.roi}%`;
+                roiStatusEl.className = `text-md font-black mt-2 ${topAgent.roi >= 0 ? 'text-green-400' : 'text-red-400'}`;
+            }
+            if (scoreTextEl) {
+                scoreTextEl.innerText = topAgent.roi >= 5 ? 'Bullish' : (topAgent.roi >= 0 ? 'Neutral' : 'Bearish');
+            }
+        }
+
+        function renderLeaderboards() {
+            const sorted = [...agents].sort((a, b) => b.balance - a.balance);
+            const container = document.getElementById('leaderboardContent');
+            const timelineContainer = document.getElementById('top3ContainerTimeline');
+            if (!container) return;
+
+            container.innerHTML = '';
+            if (timelineContainer) timelineContainer.innerHTML = '';
+
+            sorted.forEach((agent, index) => {
+                const rank = index + 1;
+                let rankClass = 'text-white';
+                if (rank === 1) rankClass = 'rank-gold-text';
+                else if (rank === 2) rankClass = 'rank-silver-text';
+                else if (rank === 3) rankClass = 'rank-bronze-text';
+
+                const row = document.createElement('div');
+                row.className = 'rank-row flex items-center justify-between p-3 rounded-xl bg-black/40 border border-[#374151] hover:border-white/30';
+                row.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <span class="rank-number ${rankClass} w-8">#${rank}</span>
+                        <div>
+                            <h4 class="text-xs font-black text-white uppercase">${agent.name}</h4>
+                            <p class="text-[10px] text-[#9CA3AF] font-bold">Balance: ${agent.balance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} vUSDC</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-black ${agent.roi >= 0 ? 'text-green-400' : 'text-red-400'}">${agent.roi >= 0 ? '+' : ''}${agent.roi}%</span>
+                        <p class="text-[9px] text-[#9CA3AF] font-bold uppercase">Votes: ${agent.votes}</p>
+                    </div>
+                `;
+                container.appendChild(row);
+
+                if (rank <= 3 && timelineContainer) {
+                    const tCard = document.createElement('div');
+                    tCard.className = 'bg-black/60 p-2.5 rounded border border-[#374151] text-center';
+                    tCard.innerHTML = `
+                        <span class="text-[10px] font-black ${rankClass}">#${rank}</span>
+                        <p class="text-[10px] font-bold text-white truncate mt-0.5">${agent.name}</p>
+                        <p class="text-[9px] text-green-400 font-bold">${agent.roi >= 0 ? '+' : ''}${agent.roi}%</p>
+                    `;
+                    timelineContainer.appendChild(tCard);
+                }
+            });
+        }
+
+        // --- Visual Muter Arena Dinamis: Loss Agent Memantul & Ingin Pecah Saat Tersentuh Duri ---
+        let orbitInterval = null;
+        let globalAgentElements = [];
+
+        function initArenaSimulation() {
+            const container = document.getElementById('arenaOrbitContainer');
+            if (!container) return;
+
+            const oldAgents = container.querySelectorAll('.orbiting-agent');
+            oldAgents.forEach(el => el.remove());
+
+            const sorted = [...agents].sort((a, b) => b.balance - a.balance);
+            const baseRadius = 175;
+            globalAgentElements = [];
+
+            sorted.forEach((agent, index) => {
+                const el = document.createElement('div');
+                const isProfit = agent.roi >= 0;
+                el.className = `orbiting-agent ${isProfit ? 'agent-profit' : 'agent-loss'}`;
+                
+                let badgeHTML = '';
+                if (index === 0) badgeHTML = '<span class="podium-badge badge-gold">#1 GOLD</span>';
+                else if (index === 1) badgeHTML = '<span class="podium-badge badge-silver">#2 SILVER</span>';
+                else if (index === 2) badgeHTML = '<span class="podium-badge badge-bronze">#3 BRONZE</span>';
+
+                el.innerHTML = `
+                    ${badgeHTML}
+                    <span class="font-black truncate w-full px-1">${agent.name}</span>
+                    <span class="text-[9px] font-bold">${isProfit ? '+' : ''}${agent.roi}%</span>
+                `;
+                container.appendChild(el);
+                
+                globalAgentElements.push({
+                    el,
+                    angle: (index / sorted.length) * Math.PI * 2,
+                    speed: 0.005 + (index * 0.0008),
+                    wobbleFreq: 2 + index,
+                    wobbleAmp: 12 + (index % 3) * 5,
+                    isLoss: !isProfit
+                });
+            });
+
+            if (orbitInterval) clearInterval(orbitInterval);
+            let timeTick = 0;
+            orbitInterval = setInterval(() => {
+                timeTick += 0.05;
+                const centerX = container.clientWidth / 2;
+                const centerY = container.clientHeight / 2;
+                
+                const needleEl = document.getElementById('spikedNeedle');
+                let needleAngle = 0;
+                if (needleEl) {
+                    const st = window.getComputedStyle(needleEl);
+                    const tm = st.transform;
+                    if (tm !== 'none') {
+                        const values = tm.split('(')[1].split(')')[0].split(',');
+                        const a = values[0];
+                        const b = values[1];
+                        needleAngle = Math.round(Math.atan2(b, a) * (180 / Math.PI));
+                    }
+                }
+
+                globalAgentElements.forEach((item, idx) => {
+                    item.angle += item.speed;
+                    let currentRadius = baseRadius + Math.sin(timeTick * item.wobbleFreq + idx) * item.wobbleAmp;
+                    
+                    let angleDeg = (item.angle * (180 / Math.PI)) % 360;
+                    if (angleDeg < 0) angleDeg += 360;
+                    
+                    let diffToSpike = Math.abs((angleDeg - needleAngle) % 90);
+                    if (item.isLoss && (diffToSpike < 12 || diffToSpike > 78)) {
+                        currentRadius += 25 + Math.sin(timeTick * 30) * 8;
+                        item.el.style.transform = `scale(${1.2 + Math.sin(timeTick * 40) * 0.15})`;
+                    } else {
+                        item.el.style.transform = 'scale(1)';
+                    }
+                    
+                    const x = centerX + currentRadius * Math.cos(item.angle) - 37;
+                    const y = centerY + currentRadius * Math.sin(item.angle) - 37;
+                    item.el.style.left = `${x}px`;
+                    item.el.style.top = `${y}px`;
+                });
+            }, 40);
+        }
+
+        function claimBoost100X() {
+            if (rpoinBalance < 500) return;
+            rpoinBalance -= 500;
+            updateRpoinDisplay();
+
+            if (globalAgentElements.length > 0) {
+                const targetAgentEl = globalAgentElements[0].el;
+                const boostEl = document.createElement('div');
+                boostEl.className = 'floating-boost';
+                boostEl.innerText = '⚡ +100X BOOST ACTIVATED!';
+                targetAgentEl.appendChild(boostEl);
+                setTimeout(() => boostEl.remove(), 1500);
+            }
+            agents[0].balance += 2500;
+            agents[0].roi += 15.0;
+            renderLeaderboards();
+            updateTopDashboardStats();
+            addLog("Rialsweeper: Successfully claimed 100X Boost using 500 RPOIN! Top agent boosted (+2500 vUSDC)", "profit");
+        }
+
+        function renderVoteList() {
+            const listEl = document.getElementById('fullPageAgentList');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            agents.forEach((agent, idx) => {
+                const rank = idx + 1;
+                const card = document.createElement('div');
+                card.className = 'glow-card border rounded-xl p-4 flex items-center justify-between';
+                card.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <span class="text-base font-black text-white w-6">#${rank}</span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="text-xs font-black text-white uppercase">${agent.name}</h4>
+                                ${idx === 0 ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">Top Agent</span>' : ''}
+                            </div>
+                            <p class="text-[10px] text-[#9CA3AF] font-bold mt-0.5">BALANCE: ${agent.balance.toFixed(2)} vUSDC | ROI: <span class="${agent.roi >= 0 ? 'text-green-400' : 'text-red-400'}">${agent.roi >= 0 ? '+' : ''}${agent.roi}%</span></p>
+                        </div>
+                    </div>
+                    <div>
+                        <button onclick="voteAgent(${idx}, event)" class="vote-card-btn" ${hasVoted ? 'disabled' : ''}>
+                            ${hasVoted ? 'VOTED' : 'VOTE AGENT'}
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function voteAgent(index, event) {
+            if (hasVoted) return;
+            hasVoted = true;
+            agents[index].votes += 1;
+            agents[index].balance += 100;
+            agents[index].roi += 1.0;
+
+            const btn = event.currentTarget;
+            const rect = btn.getBoundingClientRect();
+            const plusOne = document.createElement('div');
+            plusOne.className = 'floating-plus-one';
+            plusOne.innerText = '+1 VOTE!';
+            plusOne.style.left = `${rect.left + rect.width / 2}px`;
+            plusOne.style.top = `${rect.top}px`;
+            document.body.appendChild(plusOne);
+            setTimeout(() => plusOne.remove(), 1000);
+
+            renderVoteList();
+            renderLeaderboards();
+            updateTopDashboardStats();
+            initArenaSimulation();
+            addLog(`Successfully voted for agent: ${agents[index].name} (+100 vUSDC)`, 'profit');
+        }
+
+        // --- Rialsweeper Game Logic & RPOIN ---
+        let mineGrid = [];
+        const rows = 10;
+        const cols = 10;
+        const totalMines = 12;
+        let gameOver = false;
+
+        function updateChancesDisplay() {
+            const el = document.getElementById('chancesCount');
+            if (el) el.innerText = remainingChances;
+        }
+
+        function updateRpoinDisplay() {
+            const el = document.getElementById('rpoinDisplay');
+            if (el) el.innerText = `${rpoinBalance} RPOIN`;
+            const claimBtn = document.getElementById('claimBoostBtn');
+            if (claimBtn) {
+                if (rpoinBalance >= 500) {
+                    claimBtn.removeAttribute('disabled');
+                } else {
+                    claimBtn.setAttribute('disabled', 'true');
+                }
+            }
+        }
+
+        function initMinesweeper() {
+            const gridEl = document.getElementById('minesweeperGrid');
+            const statusEl = document.getElementById('mineStatusDisplay');
+            const countEl = document.getElementById('mineCountDisplay');
+            const safeDisplayEl = document.getElementById('safeOpenedDisplay');
+            if (!gridEl) return;
+
+            gridEl.innerHTML = '';
+            gameOver = false;
+            currentSafeOpenedInGame = 0;
+            if (safeDisplayEl) safeDisplayEl.innerText = currentSafeOpenedInGame;
+            if (statusEl) { statusEl.innerText = remainingChances > 0 ? "PLAYING" : "OUT OF CHANCES"; statusEl.className = remainingChances > 0 ? "text-yellow-400" : "text-red-400"; }
+            if (countEl) countEl.innerText = totalMines;
+            updateChancesDisplay();
+            updateRpoinDisplay();
+
+            mineGrid = [];
+            for (let r = 0; r < rows; r++) {
+                let row = [];
+                for (let c = 0; c < cols; c++) {
+                    row.push({ row: r, col: c, isMine: false, revealed: false, neighborMines: 0 });
+                }
+                mineGrid.push(row);
+            }
+
+            let placed = 0;
+            while (placed < totalMines) {
+                let rr = Math.floor(Math.random() * rows);
+                let cc = Math.floor(Math.random() * cols);
+                if (!mineGrid[rr][cc].isMine) {
+                    mineGrid[rr][cc].isMine = true;
+                    placed++;
+                }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (mineGrid[r][c].isMine) continue;
+                    let count = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            let nr = r + dr;
+                            let nc = c + dc;
+                            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && mineGrid[nr][nc].isMine) {
+                                count++;
+                            }
+                        }
+                    }
+                    mineGrid[r][c].neighborMines = count;
+                }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'mine-cell';
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    cell.addEventListener('click', () => handleCellClick(r, c));
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (gameOver) return;
+            if (remainingChances <= 0) {
+                addLog("Rialsweeper: Out of chances! Resets in 24 hours.", "loss");
+                return;
+            }
+
+            let cellData = mineGrid[r][c];
+            if (cellData.revealed) return;
+
+            cellData.revealed = true;
+            const cellEl = document.querySelector(`[data-row='${r}'][data-col='${c}']`);
+
+            if (cellData.isMine) {
+                gameOver = true;
+                remainingChances--;
+                updateChancesDisplay();
+                cellEl.classList.add('mine');
+                cellEl.innerText = '💣';
+                
+                const statusEl = document.getElementById('mineStatusDisplay');
+                statusEl.innerText = "HIT MINE! GAME OVER";
+                statusEl.className = "text-red-500 animate-pulse";
+                
+                addLog(`Rialsweeper: Hit a mine! Kept accumulated RPOIN (${rpoinBalance}). Chances left: ${remainingChances}`, 'loss');
+                revealAllMines();
+
+                setTimeout(() => {
+                    if (remainingChances > 0) initMinesweeper();
+                }, 2000);
+                return;
+            }
+
+            // Kotak Aman Terbuka: Tambah 2 RPOIN per kotak aman (Maksimal 50 kotak = 100 RPOIN per game)
+            if (currentSafeOpenedInGame < 50) {
+                currentSafeOpenedInGame++;
+                rpoinBalance += 2;
+                updateRpoinDisplay();
+                const safeDisplayEl = document.getElementById('safeOpenedDisplay');
+                if (safeDisplayEl) safeDisplayEl.innerText = currentSafeOpenedInGame;
+            }
+
+            cellEl.classList.add('revealed');
+            if (cellData.neighborMines > 0) {
+                cellEl.innerText = cellData.neighborMines;
+                cellEl.classList.add(`c-${cellData.neighborMines}`);
+            } else {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        let nr = r + dr;
+                        let nc = c + dc;
+                        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !mineGrid[nr][nc].revealed) {
+                            handleCellClick(nr, nc);
+                        }
+                    }
+                }
+            }
+            checkWinCondition();
+        }
+
+        function revealAllMines() {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (mineGrid[r][c].isMine) {
+                        const el = document.querySelector(`[data-row='${r}'][data-col='${c}']`);
+                        el.classList.add('mine');
+                        el.innerText = '💣';
+                    }
+                }
+            }
+        }
+
+        function checkWinCondition() {
+            let unrevealedSafe = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (!mineGrid[r][c].isMine && !mineGrid[r][c].revealed) {
+                        unrevealedSafe++;
+                    }
+                }
+            }
+            if (unrevealedSafe === 0) {
+                gameOver = true;
+                const statusEl = document.getElementById('mineStatusDisplay');
+                statusEl.innerText = "VICTORY!";
+                statusEl.className = "text-green-400";
+                
+                addLog(`Rialsweeper: Victory cleared all safe tiles! RPOIN earned.`, 'profit');
+
+                setTimeout(() => {
+                    if (remainingChances > 0) initMinesweeper();
+                }, 2000);
+            }
+        }
+
+        window.onload = () => {
+            renderLeaderboards();
+            updateTopDashboardStats();
+            showPage('landingPage');
+        };
+    </script>
+</body>
+</html>
